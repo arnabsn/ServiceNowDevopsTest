@@ -1,4 +1,4 @@
-name: run-name-test
+name: run-name-test-renamed
 
 run-name: SNOW PROD (${{ inputs.service_now_environment }}) - ${{ fromJSON(inputs.portal_payload).service }}${{ inputs.retry_of && format(' [attempt {0}, retry of {1}]', inputs.attempt, inputs.retry_of) || '' }}
 
