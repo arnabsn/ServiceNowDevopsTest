@@ -1,0 +1,38 @@
+name: run-name-test
+
+run-name: SNOW PROD (${{ inputs.service_now_environment }}) - ${{ fromJSON(inputs.portal_payload).service }}${{ inputs.retry_of && format(' [attempt {0}, retry of {1}]', inputs.attempt, inputs.retry_of) || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      service_now_environment:
+        description: ServiceNow environment
+        required: true
+        default: prod
+      portal_payload:
+        description: JSON payload, e.g. {"service":"my-service"}
+        required: true
+        default: '{"service":"my-service"}'
+      retry_of:
+        description: Run id this run retries (optional)
+        required: false
+        default: ''
+      attempt:
+        description: Attempt number (optional)
+        required: false
+        default: ''
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show run info
+        run: |
+          echo "env: ${{ inputs.service_now_environment }}"
+          echo "service: ${{ fromJSON(inputs.portal_payload).service }}"
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy
+        run: echo "deploying"
