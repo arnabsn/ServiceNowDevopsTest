@@ -1,6 +1,9 @@
 name: attempt-test
 on: workflow_dispatch
 
+concurrency:
+  group: attempt-test-${{ github.run_id }}-${{ github.run_attempt }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,12 +16,24 @@ jobs:
     steps:
       - run: |
           echo "attempt ${{ github.run_attempt }}"
-          [ "${{ github.run_attempt }}" != "1" ]   # fails on attempt 1
+          [ "${{ github.run_attempt }}" != "1" ]       # attempt 1: fails
 
-  post_deploy:
+  post_deploy:                                          # (a) skipped via needs
     needs: deploy
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "attempt ${{ github.run_attempt }}"
-          [ "${{ github.run_attempt }}" != "2" ]   # fails on attempt 2
+          [ "${{ github.run_attempt }}" != "2" ]       # attempt 2: fails
+
+  post_deploy_cond:                                     # (b) skipped via `if`
+    needs: deploy
+    if: ${{ github.run_attempt != 1 }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+
+  gated:                                                # (c) cancelled, never starts
+    needs: build
+    runs-on: self-hosted-does-not-exist                 # never picked up
+    steps:
+      - run: echo never
