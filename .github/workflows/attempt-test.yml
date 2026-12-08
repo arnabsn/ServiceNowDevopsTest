@@ -1,14 +1,24 @@
 name: attempt-test
 on: workflow_dispatch
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - run: echo build
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
     steps:
       - run: |
-          if [ "${{ github.run_attempt }}" = "1" ]; then echo "fail on attempt 1"; exit 1; fi
-          echo ok
+          echo "attempt ${{ github.run_attempt }}"
+          [ "${{ github.run_attempt }}" != "1" ]   # fails on attempt 1
+
+  post_deploy:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "attempt ${{ github.run_attempt }}"
+          [ "${{ github.run_attempt }}" != "2" ]   # fails on attempt 2
