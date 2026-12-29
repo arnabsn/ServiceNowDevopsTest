@@ -1,0 +1,60 @@
+name: sonar-validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SONAR_HOST: https://sonarcloud.io
+  SONAR_ORG: test-org-arnab
+  SONAR_PROJECT: test-org-arnab_sonar-project
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Building..."
+
+  sonar:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Sonar scan
+        run: >
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.host.url=$SONAR_HOST
+          -Dsonar.organization=$SONAR_ORG
+          -Dsonar.projectKey=$SONAR_PROJECT
+          -Dsonar.qualitygate.wait=true
+      - name: Sonar result
+        if: always()
+        run: |
+          auth="Authorization: Bearer $SONAR_TOKEN"
+          gate=$(curl -sSf -H "$auth" "$SONAR_HOST/api/qualitygates/project_status?projectKey=$SONAR_PROJECT&branch=$GITHUB_REF_NAME")
+          measures=$(curl -sSf -H "$auth" "$SONAR_HOST/api/measures/component?component=$SONAR_PROJECT&branch=$GITHUB_REF_NAME&metricKeys=coverage,bugs,vulnerabilities,code_smells,duplicated_lines_density")
+          {
+            echo "## Sonar result"
+            echo "Quality gate: $(echo "$gate" | jq -r .projectStatus.status)"
+            echo
+            echo "| Metric | Value |"
+            echo "|---|---|"
+            echo "$measures" | jq -r '.component.measures[] | "| \(.metric) | \(.value) |"'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: sonar
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Deploying..."
